@@ -109,6 +109,12 @@ body.offline #rf{display:block}
           var nm = document.getElementById('nm'); if (nm) nm.textContent = String(j.name);
         }
         if (j && j.cloud) CLOUD = String(j.cloud);   /* لو الجهاز بعت العنوان بنفسه، بناخده */
+        /* العملاء بيروحوا لصفحة جوجل على طول، مش لجهاز المحل.
+           صفحة الجهاز كانت بتنزّل للعميل كل بيانات المحل (حوالي ١٫٥ ميجا) من
+           نت المحل نفسه فبتفتح ببطء، وبتشتغل على نسخة من لحظة الفتح فبتقول
+           «الأونلاين مقفول» بعد كام دقيقة. صفحة جوجل خفيفة، حالتها بتتحدّث
+           كل ١٠ ثواني، والأوردر بيوصل الجهاز خلال ثواني. المدير لسه بيفتح الجهاز. */
+        if (!isAdmin && CLOUD) { busy = false; miss = 0; return show(cloudUrl(), false); }
         alive(DEV, function (up) {
           busy = false;
           if (up) { miss = 0; return show(devUrl(), false); }
