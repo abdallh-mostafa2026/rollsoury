@@ -116,19 +116,53 @@ body.offline #rf{display:block}
            كل ١٠ ثواني، والأوردر بيوصل الجهاز خلال ثواني. المدير لسه بيفتح الجهاز. */
         if (!isAdmin && CLOUD) { busy = false; miss = 0; return show(cloudUrl(), false); }
         alive(DEV, function (up) {
-          busy = false;
-          if (up) { miss = 0; return show(devUrl(), false); }
-          /* فحص واحد فاشل مش كفاية — النت ممكن يكون اتأخر ثانية. */
-          miss++;
-          if (miss < 2 && shown && shown === devUrl()) return;
-          if (CLOUD) return show(cloudUrl(), true);
-          fail(devUrl());
+          if (up) { busy = false; miss = 0; return show(devUrl(), false); }
+          /* الجهاز ما ردّش على اللينك اللي في الصفحة. ممكن يكون لينك النفق اتغيّر
+             وجيت هاب لسه ما نشرش الملف الجديد — النشر بياخد دقايق. فبنقرا أحدث
+             لينك من جيت هاب نفسه مباشرة، ولو طلع مختلف وشغال بنفتحه على طول. */
+          fresh(function (u2) {
+            if (u2 && u2 !== DEV) {
+              return alive(u2, function (up2) {
+                busy = false;
+                if (up2) { DEV = u2; miss = 0; return show(devUrl(), false); }
+                down();
+              });
+            }
+            busy = false; down();
+          });
         });
       })
       .catch(function () { busy = false; if (CLOUD) show(cloudUrl(), true); else fail(''); });
   }
 
-  rf.onclick = function () { shown = ''; check(); };
+  /* فحص واحد فاشل مش كفاية — النت ممكن يكون اتأخر ثانية. */
+  function down() {
+    miss++;
+    if (miss < 2 && shown && shown === devUrl()) return;
+    if (CLOUD) return show(cloudUrl(), true);
+    fail(devUrl());
+  }
+  /* أحدث link.json من جيت هاب مباشرة (مش من الصفحة المنشورة). جيت هاب بيسمح
+     بعدد محدود من النداءات دي في الساعة، فمش أكتر من مرة كل ٤٥ ثانية. */
+  var lastFresh = 0;
+  function fresh(cb) {
+    var m = /^([^.]+)\.github\.io$/.exec(location.hostname || '');
+    var repo = (location.pathname || '').split('/').filter(Boolean)[0];
+    if (!m || !repo || Date.now() - lastFresh < 45000) return cb('');
+    lastFresh = Date.now();
+    var done = false, t = setTimeout(function () { if (!done) { done = true; cb(''); } }, 8000);
+    fetch('https://api.github.com/repos/' + m[1] + '/' + repo + '/contents/link.json?t=' + Date.now(),
+          { cache: 'no-store', headers: { Accept: 'application/vnd.github.raw+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (!done) { done = true; clearTimeout(t); cb(j && j.url ? String(j.url) : ''); } })
+      .catch(function () { if (!done) { done = true; clearTimeout(t); cb(''); } });
+  }
+  /* المدير على النسخة الاحتياطية: بنجرّب نرجع للجهاز كل ٧ ثواني لوحدنا */
+  setInterval(function () {
+    if (isAdmin && document.body.classList.contains('offline')) check();
+  }, 7000);
+
+  rf.onclick = function () { shown = ''; lastFresh = 0; check(); };
   check();
   setInterval(check, 20000);
   setTimeout(function () { if (f.style.display !== 'block') fail(shown); }, 14000);
