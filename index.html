@@ -44,6 +44,9 @@ body.offline #rf{display:block}
      اللي جهاز المحل بيكتبه بنفسه، فالملف ده واحد لكل العملاء. */
   var q = location.search || '', h = location.hash || '';
   var isAdmin = /(^|[?&])page=(admin|follow)\b/.test(q);
+  /* العملاء: صفحة الطلب نفسها متقدّمة من هنا (جيت هاب) مش من جوجل، عشان تفتح عادي
+     حتى لو العميل مسجّل على أكتر من حساب جوجل. جوجل بقى بيرد بيانات بس. */
+  if (!isAdmin) { location.replace('order.html' + q + h); return; }
   var extra = q.replace(/(^|[?&])page=(admin|follow)\b/g, '$1')
                .replace(/[?&]+$/, '').replace(/^[?&]+/, '');
   var f = document.getElementById('f'), sp = document.getElementById('sp'),
